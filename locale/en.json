@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Ask Guide (Long Tasks)",
-    "description": "Confirms goals, deliverables and acceptance criteria once at the start of a new long-running task, then produces a structured task sheet. Short tasks, small edits and follow-ups are left alone. Includes targeted clarification cards (options, yes/no, free text), one-click brief, and confirm / modify / skip."
+    "description": "Confirms goals, deliverables and acceptance criteria at the start of a new long-running task by default, then produces a structured task sheet. Choose the Ask frequency: only new long tasks, vague requests, vague-or-complex tasks, or every work message. Includes targeted clarification cards (options, yes/no, free text), one-click brief, and confirm / modify / skip."
   }
 }
