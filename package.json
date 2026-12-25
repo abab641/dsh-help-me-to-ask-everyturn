@@ -1,0 +1,62 @@
+{
+  "name": "dsh-help-me-to-ask-everyturn",
+  "version": "1.1.0",
+  "type": "module",
+  "description": "提问引导（每轮判断版）— 每一轮工作消息都会重新判断，需求模糊或任务复杂时先澄清，再整理成任务说明 / Ask Guide, re-checked every turn: clarify vague or complex requests into a task sheet before the model builds.",
+  "icon": "icon.svg",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "clarification",
+    "task-brief",
+    "effective-asking",
+    "prompt",
+    "agent"
+  ],
+  "license": "MIT",
+  "author": "Dorei Hime <doreihime.cn@gmail.com>",
+  "contributors": [
+    "abab641"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/abab641/dsh-help-me-to-ask-everyturn.git"
+  },
+  "homepage": "https://github.com/abab641/dsh-help-me-to-ask-everyturn",
+  "bugs": {
+    "url": "https://github.com/abab641/dsh-help-me-to-ask-everyturn/issues"
+  }
+}

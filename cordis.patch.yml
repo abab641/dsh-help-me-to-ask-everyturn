@@ -1,0 +1,9 @@
+# dsh-help-me-to-ask-everyturn 的 bundle patch：把插件挂进 profile 的配置树。
+# 行 id 同时是设置命名空间，不要改动。
+- insert:
+    - id: dsh-help-me-to-ask-everyturn
+      name: 'dsh-help-me-to-ask-everyturn'
+      config:
+        enabled: true
+        triggerMode: complex
+        maxClarifyRounds: 3
