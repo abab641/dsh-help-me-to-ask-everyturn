@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Ask Guide (Every Turn)",
+    "description": "Re-checks every work message and clarifies vague or complex requests before generation: targeted clarification cards (options, yes/no, free text), one-click brief, and confirm / modify / skip."
+  }
+}
