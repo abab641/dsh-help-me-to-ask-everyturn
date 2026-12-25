@@ -1,30 +1,42 @@
-# 提问引导（每轮判断版）· dsh-HelpMe-To-Ask Every Turn
+# 提问引导（长任务确认版）· dsh-HelpMe-To-Ask Every Turn
 
 [简体中文](#简体中文) · [English](#english)
 
-> 这是 [DoreiHime/dsh-help-me-to-ask](https://github.com/DoreiHime/dsh-help-me-to-ask) 1.0.5 的 MIT 修改版（fork），针对“只问首轮”的行为做了改动。
+> 这是 [DoreiHime/dsh-help-me-to-ask](https://github.com/DoreiHime/dsh-help-me-to-ask) 1.0.5 的 MIT 修改版（fork）。
 >
 > 仓库：[github.com/abab641/dsh-help-me-to-ask-everyturn](https://github.com/abab641/dsh-help-me-to-ask-everyturn)
+>
+> 包名和仓库名沿用了 `everyturn`：插件仍会在每轮工作消息上做一次轻量判断，但**从 1.1.1 起，只有新的长任务才会弹出确认卡**，不再因为消息“模糊或复杂”就每轮打断。
 
 ---
 
 ## 简体中文
 
-### 它和原版有什么不同
+### 什么时候才会确认
 
-原版每个聊天窗口只处理首段工作内容。**这一版会让每一轮真正的工作消息都重新接受判断**：
+只有同时满足下面两个条件，才会弹出澄清卡 / 任务说明：
 
-- 需求模糊，或缺少会影响结果的目标 / 交付物 / 限制 / 验收标准时，会先弹出澄清卡；
-- 在默认的“复杂任务也问”模式下，即使目标清楚，只要本轮任务复杂度为高，也会先确认关键细节；
-- 需求清楚且简单的消息不会打扰；纯寒暄（你好、谢谢等）不触发。
-- 已有任务说明会作为分析上下文传入，避免把“继续 / 好的，开始吧”误判成新的模糊需求；后续出现新的模糊或复杂任务时，会重新提问并更新任务说明。
-- 追问仍受“最多追问轮数”限制（默认 3 轮）；没有新信息可问时自动提前停止。
+1. **这是一个新任务**：当前消息开启了一件新的工作，而不是同一任务的继续、补充、确认或进度反馈；
+2. **这是长任务**：分析判断本轮需要较长时间、多步骤执行，例如多步工具调用、多个文件或系统联动、深入调研/调试、构建验证循环、较大的实现或迁移、批量处理等。
 
-其它原有能力保留：本地澄清卡、一键明确目标、任务说明确认、跳过这个窗口、帮我一下（只接管一次）、设置页与输入框快捷开关。修复了原版在后续“改口更新任务说明”路径中去重集合类型用错、导致报错跳过的问题。
+默认的“每个新的长任务开始时确认”模式下，即使长任务的目标已经清楚，也会先确认关键细节。最多追问轮数默认 3 轮；没有新信息可问时自动提前停止。
+
+这些情况**不会**弹卡：
+
+- 普通问答、解释、给建议、翻译或润色、一句话文案；
+- 单步小改动、单文件小改、单条命令、几分钟内能完成的小任务；
+- 同一长任务的后续消息、补充、确认、执行反馈，以及“继续 / 开始吧 / 好的，继续”这类短回复；
+- 纯寒暄（你好、谢谢等）。
+
+每轮工作消息仍会做一次轻量分析，用来判断“这是不是一个新的长任务”；没有新的长任务就不会打扰。同一个聊天窗口里以后开启另一件独立的长任务时，会再确认一次。已有任务说明只作为判断上下文，不会让插件在每个后续轮次重复确认。
+
+其它原有能力保留：本地澄清卡、一键明确目标、任务说明确认、跳过这个窗口、帮我一下（手动强制接管一次）、设置页与输入框快捷开关。
+
+“长任务改口时提示更新任务说明”也只对**已经确认过的长任务**生效，并且只响应明确改口词（换个 / 改成 / 重新…）；短任务不会触发。
 
 ### 怎么装
 
-插件市场收录后可在市场里搜索 **提问引导（每轮判断版）** 或 `dsh-help-me-to-ask-everyturn` 一键安装。
+插件市场收录后可在市场里搜索 **提问引导（长任务确认版）** 或 `dsh-help-me-to-ask-everyturn` 一键安装。
 
 也可以直接在 DSH 的插件安装输入框填仓库地址：
 
@@ -44,9 +56,12 @@ dsh plugin add github:abab641/dsh-help-me-to-ask-everyturn
 
 设置 → 提问引导：
 
-- **总开关**、**提问时机**：默认“复杂任务也问”，每一轮工作消息都按此判断；
+- **总开关**；
+- **什么时候确认**：
+  - 每个新的长任务开始时确认（默认，`complex`）；
+  - 仅模糊的长任务（`vague`）：只在新的长任务缺少关键信息时确认。
 - **最多追问轮数**：1–10，默认 3；
-- **开始前先看任务说明**、**后续目标变化时提示更新简报**、**提示音**、**大脑模型**。
+- **开始前先看任务说明**、**长任务改口时提示更新任务说明**、**提示音**、**大脑模型**。
 
 状态文件在本机：
 
@@ -62,21 +77,31 @@ dsh plugin add github:abab641/dsh-help-me-to-ask-everyturn
 
 ## English
 
-### What is different from upstream
+### When it confirms
 
-Upstream only handles the first work message of each chat window. **This fork re-evaluates every real work message**:
+A clarification card / task sheet appears only when both are true:
 
-- It shows a clarification card when the request is vague or is missing goal / deliverable / constraints / acceptance criteria that affect the result.
-- In the default "Also for complex tasks" mode, it also confirms key details when the current turn's task has high complexity, even if the goal is clear.
-- Clear, simple messages pass through; pure greetings (hi, thanks, etc.) do not trigger it.
-- An existing task sheet is passed as analysis context, so "continue" or "ok, start" is not mistaken for a new vague request. A later vague or complex task is clarified again and the task sheet is updated.
-- Follow-up rounds are still capped by Max follow-up rounds (default 3) and stop early when there is no new information to ask.
+1. **This starts a new task** — not a continuation, follow-up, confirmation, or progress report for the same task;
+2. **It is a long-running task** — the analysis expects extended, multi-step execution: many tool calls, several files or systems, deep research/debugging, build-and-test loops, a large implementation or migration, batch processing, and similar work.
 
-Existing features stay: local clarification cards, one-click brief, task-sheet confirmation, skip this window, Help me out once, settings page and input-box controls. Also fixes the upstream drift-update deduplication bug (`WeakSet` with string keys) that could make later change-of-mind updates fail.
+In the default "At the start of every new long task" mode, it confirms key details even when a long task is already clear. Follow-up rounds are capped by Max follow-up rounds (default 3) and stop early when there is no new information to ask.
+
+It stays quiet for:
+
+- ordinary Q&A, explanations, advice, translation or polishing, a single piece of copy;
+- single-step small edits, one-file tweaks, a single command, or anything that takes only a few minutes;
+- later messages, additions, confirmations, progress reports for the same long task, and short replies such as "continue / go ahead / ok, continue";
+- pure greetings (hi, thanks, etc.).
+
+Every work message still gets a lightweight analysis to detect whether it starts a new long task; with no new long task, nothing pops up. Starting a different, independent long task later in the same chat window can trigger one new confirmation. An existing task sheet is only context and does not make the plugin re-confirm on every follow-up.
+
+Existing features stay: local clarification cards, one-click brief, task-sheet confirmation, skip this window, Help me out once (manual one-shot override), settings page and input-box controls.
+
+"Offer task-sheet updates when a long task changes direction" is limited to **already confirmed long-running tasks** and explicit change words (换个 / 改成 / 重新…); short tasks never trigger it.
 
 ### Install
 
-After it is listed, search the plugin market for **Ask Guide (Every Turn)** / `dsh-help-me-to-ask-everyturn` and install it.
+After it is listed, search the plugin market for **Ask Guide (Long Tasks)** / `dsh-help-me-to-ask-everyturn` and install it.
 
 Or enter the repository URL in DSH's plugin install field:
 
@@ -90,7 +115,7 @@ Or from the CLI (depending on your DSH version's GitHub source support):
 dsh plugin add github:abab641/dsh-help-me-to-ask-everyturn
 ```
 
-This fork uses its own package name, settings namespace, and state files and does not touch upstream data. **Do not enable both the original and this fork at the same time** — two clarification cards may appear.
+This fork uses its own package name, settings namespace, and state files and does not touch upstream data. **Do not enable both the original and this fork at the same time** — two confirmation cards may appear.
 
 ### State and logs
 
@@ -101,4 +126,3 @@ This fork uses its own package name, settings namespace, and state files and doe
 ### Credits and license
 
 Original author: Dorei Hime; original repository and license are linked above. This project keeps the MIT License and original copyright notice. The fork modifications are maintained by abab641. The original design, copy, and icon come from upstream.
-

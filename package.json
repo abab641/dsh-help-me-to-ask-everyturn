@@ -1,8 +1,8 @@
 {
   "name": "dsh-help-me-to-ask-everyturn",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "type": "module",
-  "description": "提问引导（每轮判断版）— 每一轮工作消息都会重新判断，需求模糊或任务复杂时先澄清，再整理成任务说明 / Ask Guide, re-checked every turn: clarify vague or complex requests into a task sheet before the model builds.",
+  "description": "提问引导（长任务确认版）— 只在新的长任务开始时先确认目标、交付物与验收标准，再整理成任务说明；普通问答、小改动和同一任务的后续消息不会打扰。基于 dsh-help-me-to-ask 1.0.5 的修改版 / Ask Guide for long-running tasks: confirm once at the start of a new long task, then inject a task sheet. Short tasks and follow-ups are left alone. Fork of dsh-help-me-to-ask 1.0.5.",
   "icon": "icon.svg",
   "exports": {
     ".": "./index.js",

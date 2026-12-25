@@ -1,11 +1,11 @@
 /**
- * 提问引导（每轮判断版）/ dsh-HelpMe-To-Ask Every Turn — 宿主半侧：生成前提问 + 任务简报（不做模型/推理路由）。
+ * 提问引导（长任务确认版）/ dsh-HelpMe-To-Ask Every Turn — 宿主半侧：长任务开始前确认 + 任务简报（不做模型/推理路由）。
  * 基于 DoreiHime/dsh-help-me-to-ask 1.0.5 的 MIT 修改版。
  *
- * 每一轮真正的工作消息都会用最强推理模型（默认自动选强模型 + Max）重新分析；
- * 只要需求模糊或任务复杂，就生成针对性澄清卡（目标/交付物/限制/验收/是否，多选 + 是否 + 个人想法），
- * 用户回答或"一键明确目标"后，生成结构化「任务简报」，确认后注入会话上下文。
- * 已有任务说明后若出现目标漂移信号且无需再澄清，提示更新简报。全部走本地卡片，不额外生成对话 token。
+ * 每轮真正的工作消息都会轻量分析，但只有判断为“新的长任务”时才生成澄清卡；
+ * 普通问答、短任务、同一任务的后续轮次都不打断。用户回答或"一键明确目标"后，
+ * 生成结构化「任务简报」，确认后注入会话上下文。已确认的长任务出现目标漂移信号时，
+ * 才提示更新简报。全部走本地卡片，不额外生成对话 token。
  */
 import z from '@deepseek-ai/schemastery'
 import { appendFile, readFile, stat } from 'node:fs/promises'
@@ -15,7 +15,7 @@ import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 
 const ROUTE_PREFIX = '/dsh-help-me-to-ask-everyturn'
-const VERSION = '1.1.0'
+const VERSION = '1.1.1'
 
 const DRIFT_SIGNAL_RE = /(换个|改成|改为|换方向|重新来|不是这个|不对|先停|算了|改主意|调整目标|另一个需求|重新做)/
 
@@ -26,6 +26,12 @@ const GREETING_WORDS = [
   '好的', 'thanks', 'thank you', 'ok', 'okay', '宝宝', '宝贝', '亲爱的', '好',
 ]
 const GREETING_FILLER_RE = /(宝宝|宝贝|宝子|亲爱的|宝|亲|呀|啊|哦|呢|啦|嘛|哈|嘿|嗯|呜|哇|喵|滴|哒)/g
+// 已有任务说明时，这些只是“继续执行 / 确认收到”的短回复，不需要再让分析模型判断。
+const CONTINUATION_ONLY_RE =
+  /^(?:(?:好的?|可以|行|嗯|没问题|明白|收到|ok(?:ay)?)[\s,，、~～!！。.]*)?(?:继续|开始|执行|按你说的做|按这个做|照这个做|就这么做|go ahead|continue|start)(?:吧|就行|就好|下去)?[\s!！。,.，~～?？、…]*$/i
+function isContinuationOnly(text) {
+  return typeof text === 'string' && text.length <= 60 && CONTINUATION_ONLY_RE.test(text.trim())
+}
 function isGreetingOnly(text) {
   if (typeof text !== 'string') return false
   let cleaned = text
@@ -125,6 +131,7 @@ function normalizeEntry(value) {
     skipClarify: value?.skipClarify === true,
     onceArmed: value?.onceArmed === true,
     brief: value?.brief && typeof value.brief === 'object' ? value.brief : undefined,
+    longTask: value?.longTask === true,
     updatedAt: typeof value?.updatedAt === 'number' ? value.updatedAt : undefined,
   }
 }
@@ -286,8 +293,13 @@ async function handlePreStep(ctx, config, seen, pendings, sessions, agent, paylo
       diag('skip', { sessionId, turn, reason: 'greeting-only' })
       return next()
     }
+    // 已有任务说明后，“继续 / 开始吧”这类短回复直接放行，省掉分析调用和重复确认。
+    if (!onceArmed && store.brief && isContinuationOnly(text)) {
+      diag('skip', { sessionId, turn, reason: 'continuation-only' })
+      return next()
+    }
 
-    // 每一轮真正的工作内容都重新判断；纯寒暄不触发，问候之后出现的工作内容也可以。
+    // 每轮工作消息都会轻量分析一次，但只有“新的长任务”才弹确认卡。
     if (!onceArmed) {
       if (config.triggerMode.get() === 'off') {
         diag('skip', { sessionId, turn, reason: 'trigger-off' })
@@ -296,23 +308,34 @@ async function handlePreStep(ctx, config, seen, pendings, sessions, agent, paylo
       if (!shouldTrigger(config, diag, text, sessionId)) return next()
     }
 
-    // 已有任务说明只作为本轮判断的上下文，不再阻止后续轮次继续提问。
+    // 已有任务说明只作为本轮判断的上下文，用来区分“继续同一任务”还是“开始新任务”。
     const analysis = await analyze(ctx, config, { text, brief: store.brief, diag })
     if (!analysis) return next()
     diag('analyze', { sessionId, turn, analysis })
     const mode = config.triggerMode.get()
+    const longTask = analysis.longRunning === true
+    const startsNewTask = !store.brief || analysis.startsNewTask === true
+    const longTaskNeedsAsk = mode === 'vague' ? longTask && analysis.needClarify === true : longTask
     const shouldAsk = onceArmed
       ? true
-      : analysis.needClarify === true || (mode === 'complex' && analysis.complexity === 'high')
+      : startsNewTask && longTaskNeedsAsk
     // “帮我一下”是一次性的：本次分析后自动关闭，后续轮次恢复常规判断。
     if (onceArmed) {
       sessions.set(sessionId, { onceArmed: false })
       diag('once', { sessionId, turn })
     }
     if (!shouldAsk) {
-      diag('skip', { sessionId, turn, reason: 'no-clarify-needed', mode, complexity: analysis.complexity })
-      // 已有任务说明时，明确改口仍会提示更新任务说明（需求本身已无需再澄清时走这里）。
-      if (store.brief && config.watchTurns.get() === true && DRIFT_SIGNAL_RE.test(text)) {
+      diag('skip', {
+        sessionId,
+        turn,
+        reason: 'not-a-new-long-task',
+        mode,
+        complexity: analysis.complexity,
+        longRunning: longTask,
+        startsNewTask: analysis.startsNewTask === true,
+      })
+      // 只有已经确认过长任务，且明确改口时，才提示更新任务说明；短任务不弹。
+      if (store.longTask === true && store.brief && config.watchTurns.get() === true && DRIFT_SIGNAL_RE.test(text)) {
         const key = `${sessionId}:drift:${String(turn)}`
         if (seen.has(key)) return next()
         seen.add(key)
@@ -405,7 +428,7 @@ async function handlePreStep(ctx, config, seen, pendings, sessions, agent, paylo
     }
 
     diag('brief', { sessionId, brief: finalBrief })
-    sessions.set(sessionId, { brief: finalBrief })
+    sessions.set(sessionId, { brief: finalBrief, longTask })
     return finishMessages(await next(), [briefMessage(finalBrief)])
   } catch (error) {
     diag('error', { sessionId, message: errorText(error), stack: error instanceof Error ? error.stack : undefined })
@@ -711,9 +734,11 @@ const ANALYZE_SYSTEM =
 
 function analyzePrompt(text, brief) {
   const lines = [
-    '分析用户本轮发来的消息；这是多轮对话中的一轮，即使不是第一条消息，只要本轮仍有需要先问清的关键信息，也要指出。输出 JSON：',
+    '分析用户本轮发来的消息，判断它是否开启一个需要长时间执行的新任务。只输出严格 JSON：',
     '{',
     '  "understanding": "用一句话复述你理解用户想做什么（中文，<=30字）",',
+    '  "longRunning": true|false,',
+    '  "startsNewTask": true|false,',
     '  "clarity": "clear|vague",',
     '  "complexity": "low|medium|high",',
     '  "needClarify": true|false,',
@@ -725,18 +750,20 @@ function analyzePrompt(text, brief) {
     '  "yesNo": [{"id":"...","question":"一个是否问题","default":true}],',
     '  "reason": "为什么需要或不需要澄清（一句话）"',
     '}',
-    '规则：',
-    '- 每一轮都要独立判断：本轮任务如果模糊，或缺少会显著影响结果的目标 / 交付物 / 限制 / 验收标准，就把 needClarify 设为 true，并在 missing 里只列本轮真正缺失的维度；不要因为之前问过就默认这次不用问。',
-    '- 如果本轮只是继续、确认或执行一个已经在“此前任务说明”里写清楚的任务，且没有新的缺口，needClarify=false 且 missing=[]。',
+    '判定规则（按优先级）：',
+    '- longRunning 只在本轮任务预计需要较长时间自主执行，并且至少涉及以下之一时才为 true：多步骤工具调用、跨文件联动、跨系统操作（如较大的实现或迁移、批量处理、构建验证循环等）。',
+    '- 简单问答、解释、给建议、翻译或润色、一句话文案、单步小改动、单文件小改、单条命令、几分钟内能完成的事，longRunning 必须为 false。不要因为“需求模糊”“听起来复杂”“要写不少字”或“只是步骤稍微多一点但很快能做完”就标成长任务。',
+    '- startsNewTask 表示本轮是否开启一个与“此前任务说明”不同的新任务。没有任务说明时，真正的工作请求为 true；已有任务说明时，继续、补充、确认、执行、反馈进度、同一任务的微调都属于同一任务，startsNewTask 必须为 false；只有用户明确要开始另一件独立任务时才为 true。',
+    '- needClarify 只表示本轮缺少会影响结果的信息，不代表应该弹卡；是否弹卡由长任务判定和任务边界决定。',
     '- 只有真正缺失、且会影响结果的信息才算 missing；能从本轮消息或此前任务说明推断的不要列为 missing。',
     '- 选项必须结合用户原话（例如提到游戏/项目/文档时要具体），不要泛泛而谈。',
-    '- complexity 表示本轮任务本身的复杂度：涉及多个步骤、多个文件/系统、高风险或需要较多设计权衡时设为 high；简单明确的问答或小改动为 low；其余为 medium。',
+    '- complexity 表示任务复杂度（low/medium/high）；longRunning 比 complexity 更严格，只有真的需要长时间执行的任务才为 true。',
     '- 如果目标与交付物已经足够明确，needClarify=false 且 missing=[]。',
     '',
   ]
   if (brief) {
     lines.push(
-      '此前已确认的任务说明（用于理解上下文；如果本轮是全新任务，请忽略它）：',
+      '此前已确认的任务说明（用来判断本轮是否仍是同一任务；如果本轮是全新任务，请忽略它）：',
       JSON.stringify(brief).slice(0, 2000),
       '',
     )
@@ -752,6 +779,8 @@ async function analyze(ctx, config, { text, brief, diag }) {
     diag('analyze-fallback', { textLength: text.length })
     return {
       understanding: '',
+      longRunning: false,
+      startsNewTask: false,
       clarity: 'vague',
       complexity: 'medium',
       needClarify: true,
@@ -761,7 +790,7 @@ async function analyze(ctx, config, { text, brief, diag }) {
       constraintOptions: [],
       acceptanceOptions: [],
       yesNo: [],
-      reason: '自动分析暂时不可用，先手动确认一下目标。',
+      reason: '自动分析暂时不可用，本次不主动确认。',
     }
   }
   return normalizeAnalysis(parsed)
@@ -772,6 +801,8 @@ function normalizeAnalysis(parsed, fallback) {
     Array.isArray(value) ? value.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()).slice(0, limit) : []
   return {
     understanding: typeof parsed.understanding === 'string' ? parsed.understanding.slice(0, 120) : fallback?.understanding ?? '',
+    longRunning: parsed.longRunning === true,
+    startsNewTask: parsed.startsNewTask === true,
     clarity: parsed.clarity === 'clear' ? 'clear' : 'vague',
     complexity: ['low', 'medium', 'high'].includes(parsed.complexity) ? parsed.complexity : fallback?.complexity ?? 'medium',
     needClarify: parsed.needClarify === true,
