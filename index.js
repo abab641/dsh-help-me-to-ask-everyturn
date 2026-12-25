@@ -15,7 +15,7 @@ import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 
 const ROUTE_PREFIX = '/dsh-help-me-to-ask-everyturn'
-const VERSION = '1.1.1'
+const VERSION = '1.2.0'
 
 const DRIFT_SIGNAL_RE = /(换个|改成|改为|换方向|重新来|不是这个|不对|先停|算了|改主意|调整目标|另一个需求|重新做)/
 
@@ -50,8 +50,8 @@ export const name = 'dsh-help-me-to-ask-everyturn'
 
 export const Config = z.object({
   enabled: z.boolean().default(true).volatile(),
-  triggerMode: z.union([z.const('off'), z.const('vague'), z.const('complex'), z.const('always')])
-    .default('complex')
+  triggerMode: z.union([z.const('off'), z.const('long'), z.const('vague'), z.const('complex'), z.const('always')])
+    .default('long')
     .volatile(),
   maxClarifyRounds: z.number().default(3).volatile(),
   watchTurns: z.boolean().default(true).volatile(),
@@ -315,10 +315,15 @@ async function handlePreStep(ctx, config, seen, pendings, sessions, agent, paylo
     const mode = config.triggerMode.get()
     const longTask = analysis.longRunning === true
     const startsNewTask = !store.brief || analysis.startsNewTask === true
-    const longTaskNeedsAsk = mode === 'vague' ? longTask && analysis.needClarify === true : longTask
     const shouldAsk = onceArmed
       ? true
-      : startsNewTask && longTaskNeedsAsk
+      : mode === 'long'
+        ? startsNewTask && longTask
+        : mode === 'vague'
+          ? analysis.needClarify === true
+          : mode === 'complex'
+            ? analysis.needClarify === true || analysis.complexity === 'high'
+            : mode === 'always'
     // “帮我一下”是一次性的：本次分析后自动关闭，后续轮次恢复常规判断。
     if (onceArmed) {
       sessions.set(sessionId, { onceArmed: false })
@@ -328,11 +333,12 @@ async function handlePreStep(ctx, config, seen, pendings, sessions, agent, paylo
       diag('skip', {
         sessionId,
         turn,
-        reason: 'not-a-new-long-task',
+        reason: mode === 'long' ? 'not-a-new-long-task' : 'no-clarify-needed',
         mode,
         complexity: analysis.complexity,
         longRunning: longTask,
         startsNewTask: analysis.startsNewTask === true,
+        needClarify: analysis.needClarify === true,
       })
       // 只有已经确认过长任务，且明确改口时，才提示更新任务说明；短任务不弹。
       if (store.longTask === true && store.brief && config.watchTurns.get() === true && DRIFT_SIGNAL_RE.test(text)) {

@@ -5,5 +5,5 @@
       name: 'dsh-help-me-to-ask-everyturn'
       config:
         enabled: true
-        triggerMode: complex
+        triggerMode: long
         maxClarifyRounds: 3

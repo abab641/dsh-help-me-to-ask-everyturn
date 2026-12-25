@@ -25,7 +25,7 @@ window.__ModuleLoader__.load({
 
     const DEFAULTS = {
       enabled: true,
-      triggerMode: 'complex',
+      triggerMode: 'long',
       maxClarifyRounds: 3,
       watchTurns: true,
       briefConfirm: true,
@@ -84,31 +84,34 @@ window.__ModuleLoader__.load({
         nav: 'Ask Guide',
         title: 'Ask Guide',
         intro:
-          'It only steps in at the start of a NEW long-running task. A lightweight analysis checks every real work message, but a strong reasoning model only asks for genuinely missing information when the task is expected to take a long time and need multiple steps. Short tasks, ordinary Q&A, small edits, and follow-ups to the same task pass through. After you confirm, a short task sheet (what to do, what you get, how “done” is judged) is injected into the current chat. No model / reasoning routing.\n\nA “chat window” means one conversation thread; a “message” means one thing you send.',
+          'By default it only steps in at the start of a NEW long-running task. A lightweight analysis checks every real work message, but a confirmation card appears only when the task is expected to take a long time and need multiple steps. Short tasks, ordinary Q&A, small edits, and follow-ups to the same task pass through. After you confirm, a short task sheet (what to do, what you get, how “done” is judged) is injected into the current chat. You can change how often it interrupts with the Ask frequency setting below. No model / reasoning routing.\n\nA “chat window” means one conversation thread; a “message” means one thing you send.',
         basics: 'Basics',
-        enabledLabel: 'Enable long-task confirmation',
-        trigger: 'When to confirm',
-        triggerVague: 'Only vague long tasks',
-        triggerVagueDesc: 'At the start of a new long-running task, ask only when goal / deliverable / constraints are missing.',
-        triggerComplex: 'At the start of every new long task',
-        triggerComplexDesc: 'At the start of a new long-running task, confirm key details even when the goal is clear; follow-ups to the same task do not ask again.',
-        triggerAlways: 'Every new long task (legacy)',
-        triggerAlwaysDesc: 'Kept for compatibility; still limited to new long-running tasks.',
+        enabledLabel: 'Enable Ask Guide',
+        trigger: 'Ask frequency',
+        triggerLong: 'Low · Only new long tasks (recommended)',
+        triggerLongDesc: 'Confirm once at the start of a new long-running task (multi-step, multi-file or cross-system). Short tasks, ordinary Q&A, single-step edits and follow-ups stay quiet.',
+        triggerVague: 'Medium-low · When the request is vague',
+        triggerVagueDesc: 'Re-checks every work message and asks when key information is missing. More frequent than Low.',
+        triggerComplex: 'Medium · Vague or complex tasks',
+        triggerComplexDesc: 'Re-checks every work message and confirms when the request is vague or the task looks complex. More frequent than Medium-low.',
+        triggerAlways: 'High · Every work message',
+        triggerAlwaysDesc: 'Confirms before every non-greeting work message; only pure greetings and short replies like “continue” or “ok” are skipped. Most frequent.',
         triggerOff: 'Off',
         triggerOffDesc: 'Never ask; behave like the native app.',
         triggerSessionSkip: 'Skip this window',
         triggerSessionSkipDesc: 'No clarification in this chat window; other chat windows keep their setting.',
         triggerOnce: 'Help me out once',
         triggerOnceDesc: 'Take over the next message in this chat window once, then return to the current mode.',
-        stateVague: 'Vague long task',
-        stateComplex: 'Long task',
-        stateAlways: 'Long task',
+        stateLong: 'Long tasks',
+        stateVague: 'Vague',
+        stateComplex: 'Vague / complex',
+        stateAlways: 'Every message',
         stateSkipped: 'Skipped here',
         stateOnce: 'Once',
         stateOff: 'Off',
         sectionBehavior: 'Follow-up behavior',
-        triggerHint: 'Only the start of a new long-running task can show a card. Ordinary Q&A, small edits, follow-ups and short replies like “continue” pass through; pure greetings are ignored.',
-        foldAsk: 'When to ask',
+        triggerHint: 'Low is the default: only a new long-running task can show a card. Raise the frequency if you want confirmation on more messages; pure greetings and short replies like “continue” are always skipped.',
+        foldAsk: 'Ask frequency',
         foldSession: 'This window',
         foldMore: 'More settings',
         foldBasic: 'Basics',
@@ -187,31 +190,34 @@ window.__ModuleLoader__.load({
         nav: '提问引导',
         title: '提问引导',
         intro:
-          '只会在一个新的长任务开始时确认。每轮工作消息会做一次轻量分析，但只有判断任务需要较长时间、多步骤执行时，才先用最强的模型问清真正缺失的信息，再把回答整理成一张「任务说明」小单子（要做什么、最后给你什么、怎样算做好），确认后放进当前聊天。短任务、普通问答、小改动、同一任务的后续消息都不会打扰。不再做模型/推理路由。\n\n这里说的「聊天窗口」指一个会话，也就是侧边栏里的一条聊天；「消息」指你发的单条内容。',
+          '默认只会在一个新的长任务开始时确认。每轮工作消息会做一次轻量分析，但只有判断任务需要较长时间、多步骤执行时，才先用最强的模型问清真正缺失的信息，再把回答整理成一张「任务说明」小单子（要做什么、最后给你什么、怎样算做好），确认后放进当前聊天。短任务、普通问答、小改动、同一任务的后续消息都不会打扰。你可以在下面的「询问频率」里自己调节多久确认一次。不再做模型/推理路由。\n\n这里说的「聊天窗口」指一个会话，也就是侧边栏里的一条聊天；「消息」指你发的单条内容。',
         basics: '基础设置',
-        enabledLabel: '启用长任务确认',
-        trigger: '什么时候确认',
-        triggerVague: '仅模糊的长任务',
-        triggerVagueDesc: '只有新的长任务，且缺目标 / 交付物 / 限制时才先问清楚',
-        triggerComplex: '每个新的长任务开始时确认',
-        triggerComplexDesc: '新的长任务开始时，即使目标清楚也先确认关键细节；同一任务的后续消息不再追问',
-        triggerAlways: '每个新的长任务（兼容旧配置）',
-        triggerAlwaysDesc: '仍只针对新的长任务；纯寒暄不触发',
+        enabledLabel: '启用提问引导',
+        trigger: '询问频率',
+        triggerLong: '低频 · 只在新的长任务开始时确认（推荐）',
+        triggerLongDesc: '只对多步骤、跨文件或跨系统的长任务确认一次；短任务、普通问答、单步小改动和同一任务的后续消息都不打扰。',
+        triggerVague: '中低 · 需求模糊时问',
+        triggerVagueDesc: '每轮工作消息都会判断，缺少关键信息时先问清楚；比低频更常触发。',
+        triggerComplex: '中 · 需求模糊或任务复杂时问',
+        triggerComplexDesc: '每轮工作消息都会判断，需求模糊或任务复杂度高时先确认；触发频率中等。',
+        triggerAlways: '高 · 每条工作消息都确认',
+        triggerAlwaysDesc: '每条非寒暄的工作消息都会先确认，只跳过纯寒暄和“继续 / 好的”这类短语；触发最频繁。',
         triggerOff: '关闭',
         triggerOffDesc: '不主动提问，和原生行为一致',
         triggerSessionSkip: '跳过这个窗口',
         triggerSessionSkipDesc: '这个聊天窗口里不再引导；其他聊天窗口仍按各自设置',
         triggerOnce: '帮我一下',
         triggerOnceDesc: '当前聊天窗口里，你发的下一条消息直接接管一次，用完恢复原来的模式',
-        stateVague: '模糊长任务',
-        stateComplex: '长任务',
-        stateAlways: '长任务',
+        stateLong: '仅长任务',
+        stateVague: '模糊时',
+        stateComplex: '模糊或复杂',
+        stateAlways: '每条消息',
         stateSkipped: '跳过',
         stateOnce: '一次性',
         stateOff: '关',
         sectionBehavior: '追问行为',
-        triggerHint: '只在新的长任务开始时可能弹卡；普通问答、小改动、同一任务的继续或追问都不会打扰。纯寒暄不触发。',
-        foldAsk: '提问时机',
+        triggerHint: '默认是低频：只有新的长任务才可能弹卡。觉得太少可以在这里调高频率；纯寒暄和“继续 / 好的”这类短回复始终跳过。',
+        foldAsk: '询问频率',
         foldSession: '本窗口',
         foldMore: '更多设置',
         foldBasic: '基础设置',
@@ -708,11 +714,13 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /** 提问时机选择：vague / complex 是常规模式；session / once 是会话级临时选项。 */
+    /** 询问频率选择：long / vague / complex / always 由低到高；session / once 是会话级临时选项。 */
     function TriggerPicker({ t, value, disabled, onChange, compact, selectedId, onSelect }) {
       const options = [
+        { id: 'long', label: t('triggerLong'), desc: t('triggerLongDesc') },
         { id: 'vague', label: t('triggerVague'), desc: t('triggerVagueDesc') },
         { id: 'complex', label: t('triggerComplex'), desc: t('triggerComplexDesc') },
+        { id: 'always', label: t('triggerAlways'), desc: t('triggerAlwaysDesc') },
       ]
       if (typeof onSelect === 'function') {
         options.push({ id: 'session', label: t('triggerSessionSkip'), desc: t('triggerSessionSkipDesc') })
@@ -1343,7 +1351,9 @@ window.__ModuleLoader__.load({
                 ? t('stateAlways')
                 : trigger === 'complex'
                   ? t('stateComplex')
-                  : t('stateVague')
+                  : trigger === 'vague'
+                    ? t('stateVague')
+                    : t('stateLong')
 
       React.useEffect(() => {
         if (!open) return undefined
@@ -1461,7 +1471,7 @@ window.__ModuleLoader__.load({
           .catch(() => {})
       }
 
-      const triggerValue = trigger === 'complex' ? 'complex' : 'vague'
+      const triggerValue = ['long', 'vague', 'complex', 'always'].includes(trigger) ? trigger : 'long'
       const currentSelection =
         sessionPrefs?.onceArmed === true ? 'once' : sessionPrefs?.skipClarify === true ? 'session' : triggerValue
       React.useEffect(() => {
@@ -1861,7 +1871,7 @@ window.__ModuleLoader__.load({
             h('div', { style: styles.label }, t('trigger')),
             h(TriggerPicker, {
               t,
-              value: trigger === 'complex' ? 'complex' : 'vague',
+              value: ['long', 'vague', 'complex', 'always'].includes(trigger) ? trigger : 'long',
               disabled,
               onChange: (next) => write('triggerMode', next),
             }),
